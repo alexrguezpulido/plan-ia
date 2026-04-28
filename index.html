@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan IA · Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IA · Plan">
+<meta name="theme-color" content="#070C18">
+<style>
+:root{--bg:#070C18;--surface:#0F1629;--card:#131C33;--border:#1E2D4A;--text:#E2E8F0;--muted:#64748B;--faint:#1A2540;--v:#8B5CF6;--e:#10B981;--a:#F59E0B;--r:#EF4444;--radius:10px;--sm:6px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;position:sticky;top:0;z-index:100}
+.header-inner{display:flex;align-items:center;gap:12px;height:52px}
+.logo{font-size:14px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--v)}
+.hprog{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.hprog-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--v),var(--e));transition:width .4s}
+.hpct{font-size:12px;color:var(--muted);white-space:nowrap}
+.tabs{display:flex;gap:4px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--border)}
+.tab{padding:6px 14px;border-radius:var(--sm);font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s;font-family:inherit}
+.tab:hover{background:var(--faint);color:var(--text)}
+.tab.active{background:var(--v);color:#fff}
+.content{padding:20px;max-width:940px;margin:0 auto}
+.panel{display:none}.panel.active{display:block}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+
+/* Dashboard */
+.next-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;position:relative;overflow:hidden}
+.next-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--phase-color,var(--v))}
+.next-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.next-title{font-size:16px;font-weight:600;margin-bottom:12px;line-height:1.3}
+.next-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{padding:8px 16px;border-radius:var(--sm);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:inherit}
+.btn-v{background:var(--v);color:#fff}.btn-v:hover{opacity:.88}
+.btn-e{background:var(--e);color:#fff}.btn-e:hover{opacity:.88}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}.btn-ghost:hover{border-color:var(--v);color:var(--v)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-del{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;border-radius:4px;transition:all .15s}
+.btn-del:hover{color:var(--r);background:rgba(239,68,68,.1)}
+
+/* Phase grid */
+.phase-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.phase-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.phase-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.phase-name{font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.3}
+.prog-track{height:6px;background:var(--faint);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.prog-fill{height:100%;border-radius:3px;transition:width .4s}
+.prog-txt{font-size:11px;color:var(--muted)}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;text-align:center}
+.stat-num{font-size:28px;font-weight:700}
+.stat-lbl{font-size:10px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.07em}
+
+/* Rules */
+.rule-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)}
+.rule-row:last-child{border-bottom:none}
+.rule-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.rule-text{font-size:13px;line-height:1.5}
+
+/* Plan */
+.plan-layout{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:start}
+.week-nav{position:sticky;top:108px}
+.phase-section{margin-bottom:4px}
+.phase-nav-header{padding:7px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;border-radius:var(--sm);display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+.week-group{padding:2px 0}
+.week-nav-label{padding:5px 10px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.day-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--sm);cursor:pointer;font-size:13px;color:var(--muted);transition:all .15s}
+.day-item:hover{background:var(--faint);color:var(--text)}
+.day-item.active{background:var(--faint);color:var(--text)}
+.day-item.done{color:var(--e)}
+.dicon{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:2px solid var(--border);transition:all .2s}
+.dicon.done{background:var(--e);border-color:var(--e)}
+.dicon.active{border-color:var(--v)}
+
+/* Day detail */
+.day-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-bottom:10px}
+.day-number{font-size:22px;font-weight:700;margin-bottom:6px}
+.day-title-main{font-size:17px;font-weight:600;line-height:1.35;margin-bottom:14px}
+.res-link{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:var(--faint);border:1px solid var(--border);border-radius:var(--sm);font-size:13px;color:var(--v);text-decoration:none;margin-bottom:16px;transition:border-color .15s}
+.res-link:hover{border-color:var(--v)}
+.sec-lbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.act-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:opacity .15s}
+.act-item:last-child{border-bottom:none}
+.act-item:hover{opacity:.85}
+.chk{width:18px;height:18px;border-radius:4px;border:2px solid var(--border);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.chk.on{background:var(--e);border-color:var(--e)}
+.chk-svg{width:10px;height:10px;display:none}
+.chk.on .chk-svg{display:block}
+.act-txt{font-size:13px;line-height:1.45}
+.act-item.done .act-txt{text-decoration:line-through;color:var(--muted)}
+.practice-box{background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.2);border-radius:var(--sm);padding:12px 14px;margin-top:14px}
+.tip-box{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:var(--sm);padding:10px 14px;margin-top:8px;font-size:12px;color:#D97706;line-height:1.5}
+.done-banner{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);border-radius:var(--radius);padding:14px;margin-top:14px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--e)}
+.empty-state{padding:50px 20px;text-align:center;color:var(--muted);font-size:14px}
+
+/* Prompts */
+.ptextarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--sm);color:var(--text);padding:11px 13px;font-size:13px;resize:vertical;min-height:80px;font-family:inherit;outline:none;transition:border-color .15s}
+.ptextarea:focus{border-color:var(--v)}
+.pselect{background:var(--card);border:1px solid var(--border);border-radius:var(--sm);color:var(--text);padding:7px 10px;font-size:13px;font-family:inherit;outline:none;flex:1}
+.pinput{background:var(--card);border:1px solid var(--border);border-radius:var(--sm);color:var(--text);padding:7px 10px;font-size:13px;font-family:inherit;outline:none;flex:1}
+.pinput:focus,.pselect:focus{border-color:var(--v)}
+.pmeta{display:flex;gap:8px;margin-top:8px;align-items:center}
+.prompt-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.prompt-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.tag-pill{padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600}
+.prompt-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.prompt-body{font-size:13px;color:var(--muted);line-height:1.5;white-space:pre-wrap}
+.prompt-footer{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px;color:var(--muted)}
+
+/* Section heading */
+.sh{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+
+/* Responsive */
+@media(max-width:640px){
+  .plan-layout{grid-template-columns:1fr}
+  .phase-grid,.stats-grid{grid-template-columns:1fr}
+  .week-nav{position:static}
+}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="logo"><div class="logo-dot"></div>IA · Plan</div>
+    <div class="hprog"><div class="hprog-fill" id="hpfill" style="width:0%"></div></div>
+    <div class="hpct" id="hpct">0 / 40 días</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('dashboard')">📊 Inicio</button>
+  <button class="tab" onclick="switchTab('plan')">📅 Plan completo</button>
+  <button class="tab" onclick="switchTab('prompts')">💡 Banco de Prompts</button>
+</div>
+
+<div class="content">
+
+  <!-- DASHBOARD -->
+  <div class="panel active" id="panel-dashboard">
+    <div id="next-day-card"></div>
+    <div class="sh">Progreso por Fase</div>
+    <div class="phase-grid" id="phase-cards"></div>
+    <div class="stats-grid" id="stat-cards"></div>
+    <div class="sh">Reglas de Oro</div>
+    <div class="card">
+      <div class="rule-row"><span class="rule-icon">🎯</span><span class="rule-text"><strong>Practica con casos reales.</strong> No hagas ejercicios abstractos. Usa tu negocio o uno que conozcas bien.</span></div>
+      <div class="rule-row"><span class="rule-icon">📝</span><span class="rule-text"><strong>Documenta tus prompts.</strong> Los prompts que funcionan son tu activo más valioso. Guárdalos aquí.</span></div>
+      <div class="rule-row"><span class="rule-icon">🔁</span><span class="rule-text"><strong>Una herramienta a la vez.</strong> No pases a la siguiente hasta dominar la actual.</span></div>
+      <div class="rule-row"><span class="rule-icon">🤖</span><span class="rule-text"><strong>Claude es tu profesor.</strong> Pregúntale directamente sobre cada tema que estudies.</span></div>
+      <div class="rule-row"><span class="rule-icon">⏱️</span><span class="rule-text"><strong>30–60 min diarios.</strong> Consistencia supera intensidad. Mejor 45 min diarios que 5 horas un domingo.</span></div>
+    </div>
+  </div>
+
+  <!-- PLAN -->
+  <div class="panel" id="panel-plan">
+    <div class="plan-layout">
+      <div class="week-nav" id="week-nav"></div>
+      <div id="day-detail"><div class="empty-state">← Selecciona un día del menú izquierdo</div></div>
+    </div>
+  </div>
+
+  <!-- PROMPTS -->
+  <div class="panel" id="panel-prompts">
+    <div class="sh">Banco de Prompts</div>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Guarda los prompts que mejor funcionan. Los podrás filtrar, copiar y reusar.</p>
+    <div class="card">
+      <input class="pinput" id="prompt-name" placeholder="Nombre del prompt (ej: Análisis CFO)" style="width:100%;margin-bottom:8px">
+      <textarea class="ptextarea" id="prompt-body" placeholder="Escribe o pega aquí el prompt completo..."></textarea>
+      <div class="pmeta">
+        <select class="pselect" id="prompt-tag">
+          <option value="general">General</option>
+          <option value="finanzas">💰 Finanzas</option>
+          <option value="marketing">📢 Marketing</option>
+          <option value="admin">🏢 Administración</option>
+          <option value="video">🎬 Video</option>
+          <option value="comunicacion">✉️ Comunicación</option>
+          <option value="analisis">📊 Análisis</option>
+          <option value="estrategia">🗺️ Estrategia</option>
+        </select>
+        <button class="btn btn-v" onclick="savePrompt()">Guardar Prompt</button>
+      </div>
+    </div>
+    <div id="prompts-list"></div>
+  </div>
+
+</div>
+
+<script>
+// ================================================================
+// DATA
+// ================================================================
+const PHASES=[
+  {id:1,name:"Fundamentos & Prompt Engineering",label:"Fase 1",weeks:"1–3",color:"#8B5CF6",faint:"rgba(139,92,246,.12)"},
+  {id:2,name:"Administración, Finanzas & Contabilidad",label:"Fase 2",weeks:"4–6",color:"#10B981",faint:"rgba(16,185,129,.12)"},
+  {id:3,name:"Video Marketing con IA",label:"Fase 3",weeks:"7–8",color:"#F59E0B",faint:"rgba(245,158,11,.12)"}
+];
+const WEEKS=[
+  {id:1,phase:1,title:"¿Qué es la IA Generativa?"},
+  {id:2,phase:1,title:"Prompt Engineering Profesional"},
+  {id:3,phase:1,title:"Consolidación Empresarial"},
+  {id:4,phase:2,title:"IA en Administración"},
+  {id:5,phase:2,title:"IA en Finanzas"},
+  {id:6,phase:2,title:"Estrategia, RH y Proyecto"},
+  {id:7,phase:3,title:"Herramientas de Video IA"},
+  {id:8,phase:3,title:"Campaña de Marketing con IA"}
+];
+const DAYS=[
+  // SEMANA 1
+  {id:1,w:1,p:1,title:"Introducción a la IA — ¿Cómo funciona Claude?",res:"Documentación oficial Claude",url:"https://docs.anthropic.com/en/docs/welcome",acts:["Lee 'What is Claude?' y 'Key capabilities'","Crea tu cuenta en Claude.ai (plan gratuito)","Escribe tu primer prompt: preséntate y describe tu negocio","Nota cómo cambia la respuesta según cómo preguntas"],practice:"Escribe 5 preguntas distintas sobre el mismo tema de negocio y compara las respuestas.",tip:"Trata a Claude como un colega experto, no como un buscador. Más contexto = mejor respuesta."},
+  {id:2,w:1,p:1,title:"GenAI 101 — Módulos 1 y 2: Fundamentos",res:"GenAI 101 – Kelley School of Business (Indiana University)",url:"https://kelley.iu.edu/learnai/index.html",acts:["Completa los módulos 1 y 2 del curso (~1.5h)","Toma nota de las 20 habilidades que el curso lista","Aplica el concepto de 'prompt básico' en Claude.ai"],practice:"Elige un proceso de tu negocio y pídele a Claude que lo explique paso a paso.",tip:"Este curso da certificado gratuito de IU al completarlo. Guárdalo para tu LinkedIn."},
+  {id:3,w:1,p:1,title:"GenAI 101 — Módulos 3 y 4: Claude como pensador",res:"GenAI 101 – Kelley School (IU)",url:"https://kelley.iu.edu/learnai/index.html",acts:["Completa módulos 3 y 4 (~1.5h)","Practica 'AI como thought partner' (compañero de ideas)","Resuelve un problema real de decisión con Claude"],practice:"Plantea un dilema de negocio: Claude debe dar pros, contras y recomendación.",tip:"No aceptes la primera respuesta. Pídele que profundice o asuma un rol distinto."},
+  {id:4,w:1,p:1,title:"GenAI 101 — Módulos 5-8 + Certificado",res:"GenAI 101 – Kelley School (IU)",url:"https://kelley.iu.edu/learnai/index.html",acts:["Completa módulos 5-8 y los assessments (~2h)","Descarga tu certificado gratuito de Indiana University","Anota al menos 5 casos de uso para tu negocio"],practice:"Comparte los 5 casos con Claude y pídele que los priorice por impacto y facilidad.",tip:null},
+  {id:5,w:1,p:1,title:"Práctica integradora — Banco de Prompts inicial",res:"Claude.ai (práctica libre)",url:"https://claude.ai",acts:["Revisa todo lo aprendido esta semana","Crea tu 'Banco de Prompts' (usa el tracker o un archivo propio)","Escribe 10 prompts útiles para tu negocio","Experimenta con contexto corto vs. largo"],practice:"Documenta cuáles prompts dieron mejores resultados y por qué.",tip:"El Banco de Prompts es tu activo más valioso al final de estos 2 meses. Mantenlo vivo."},
+  // SEMANA 2
+  {id:6,w:2,p:1,title:"Tutorial Anthropic — Caps. 1-3: Estructura básica",res:"Prompt Engineering Tutorial (GitHub Anthropic)",url:"https://github.com/anthropics/prompt-eng-interactive-tutorial",acts:["Descarga o abre el tutorial (también disponible en Google Sheets)","Completa caps. 1-3: estructura, claridad, instrucciones directas","Ejecuta cada ejercicio y anota los patrones que funcionan"],practice:"Reescribe 3 prompts de tu Banco usando las técnicas aprendidas. Compara resultados.",tip:null},
+  {id:7,w:2,p:1,title:"Tutorial Anthropic — Caps. 4-6: Roles y formato",res:"Prompt Engineering Tutorial (GitHub Anthropic)",url:"https://github.com/anthropics/prompt-eng-interactive-tutorial",acts:["Completa caps. 4-6: system prompts, few-shot examples, control de formato","Aprende a dar un ROL a Claude ('Eres CFO con 20 años de experiencia')","Aprende a pedir respuestas en formatos específicos (tabla, JSON, párrafo)"],practice:"Crea un prompt con rol + ejemplos para una tarea financiera o administrativa.",tip:"Dar un ROL experto a Claude es la técnica de mayor impacto. Úsala siempre en tareas profesionales."},
+  {id:8,w:2,p:1,title:"Tutorial Anthropic — Caps. 7-9: XML y chain-of-thought",res:"Prompt Engineering Tutorial (GitHub Anthropic)",url:"https://github.com/anthropics/prompt-eng-interactive-tutorial",acts:["Completa caps. 7-9: XML tags, razonamiento paso a paso, contextos largos","Aprende a estructurar prompts con <contexto> <tarea> <formato>","Practica chain-of-thought: pide a Claude que 'piense paso a paso'"],practice:"Crea un análisis de situación empresarial usando XML tags para estructurar el prompt.",tip:null},
+  {id:9,w:2,p:1,title:"Docs Anthropic: Técnicas avanzadas de prompting",res:"Prompting Best Practices — Anthropic",url:"https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview",acts:["Lee: 'Be clear and direct', 'Use examples', 'Give Claude a role'","Lee sobre 'Long context tips' y 'Prefill Claude's response'","Revisa el Prompt Library oficial de Anthropic para inspiración"],practice:"Actualiza tu Banco de Prompts con las nuevas técnicas aprendidas.",tip:"La documentación oficial es la fuente más confiable. Visítala cuando algo no funcione."},
+  {id:10,w:2,p:1,title:"Construcción — 10 prompts de negocio profesionales",res:"Claude.ai + Banco de Prompts personal",url:"https://claude.ai",acts:["Sin cursos hoy: solo práctica intensiva","Construye 10 prompts avanzados: correo ejecutivo, FODA, propuesta, política, resumen","Para cada prompt documenta: rol asignado, técnica usada, calidad del resultado (1-5)"],practice:"Comparte tus 3 mejores prompts con Claude y pídele que los mejore aún más.",tip:null},
+  // SEMANA 3
+  {id:11,w:3,p:1,title:"Anthropic Cookbook — Casos de negocio reales",res:"Anthropic Cookbook (GitHub)",url:"https://github.com/anthropics/anthropic-cookbook",acts:["Explora notebooks de 'Summarization', 'Q&A' y 'Classification'","Lee los ejemplos de extracción de información y análisis de documentos","Identifica 3 casos que puedas aplicar a tu negocio"],practice:"Toma un documento real (contrato, factura, correo) y pídele a Claude que lo analice.",tip:null},
+  {id:12,w:3,p:1,title:"Claude para comunicación empresarial profesional",res:"Claude.ai",url:"https://claude.ai",acts:["Practica: correos ejecutivos, respuestas a clientes, propuestas comerciales","Crea plantillas reutilizables para comunicación frecuente","Aprende a pedir diferentes tonos: formal, empático, persuasivo, conciso"],practice:"Escribe 5 tipos de comunicación empresarial distintos con Claude. Guarda las plantillas.",tip:"Las plantillas con roles y ejemplos son reutilizables indefinidamente. Son tu sistema."},
+  {id:13,w:3,p:1,title:"Claude para análisis y toma de decisiones",res:"Claude.ai",url:"https://claude.ai",acts:["Practica: FODA, análisis de riesgos, evaluación de proveedores","Pide a Claude rol de consultor que desafíe tus supuestos","Aprende 'steelmanning': pídele que defienda la postura contraria a la tuya"],practice:"Plantea una decisión real. Claude debe dar 3 opciones con pros, contras y recomendación.",tip:"Steelmanning es una técnica poderosa para evitar sesgos en decisiones importantes."},
+  {id:14,w:3,p:1,title:"Proyecto integrador Fase 1 — Documento ejecutivo",res:"Claude.ai",url:"https://claude.ai",acts:["Elige un negocio real o ficticio","Con Claude: resumen ejecutivo, análisis de situación, plan de acción a 90 días","Usa al menos 3 técnicas distintas de prompting en el proceso","El documento debe tener mínimo 3 secciones coherentes"],practice:"Revisa el documento con Claude: pídele que lo critique y sugiera mejoras.",tip:null},
+  {id:15,w:3,p:1,title:"Revisión y cierre de Fase 1",res:"Banco de Prompts personal",url:"https://claude.ai",acts:["Depura tu Banco de Prompts: elimina lo que no funcionó, mejora el resto","Escribe un resumen de lo aprendido (Claude puede ayudarte a estructurarlo)","Identifica tus 3 mayores debilidades y diseña ejercicios para superarlas"],practice:"Autoevaluación honesta: ¿qué dominas?, ¿qué te falta? Escríbelo.",tip:"La metacognición (pensar sobre tu propio aprendizaje) acelera el progreso."},
+  // SEMANA 4
+  {id:16,w:4,p:2,title:"HP LIFE — AI for Business Professionals",res:"HP LIFE — AI for Business Professionals",url:"https://www.life-global.org/course/423-ai-for-business-professionals",acts:["Regístrate en HP LIFE (totalmente gratuito)","Completa el curso en una sesión (~1-2h)","Enfócate en módulos de productividad y toma de decisiones con IA"],practice:"Aplica una técnica del curso a una tarea administrativa real con Claude.",tip:"HP LIFE es un programa de HP para emprendedores. El certificado vale para tu portafolio."},
+  {id:17,w:4,p:2,title:"Smith School (UMaryland) — Módulo 1: AI Literacy",res:"Certificate AI & Career — U. de Maryland",url:"https://www.rhsmith.umd.edu/programs/executive-education/learning-opportunities-individuals/free-online-certificate-artificial-intelligence-and-career-empowerment",acts:["Regístrate en el programa gratuito de la U. de Maryland","Completa el Módulo 1: ¿Qué es IA?, capacidades, casos empresariales","Toma nota de cómo las empresas están adoptando IA en operaciones"],practice:"Crea con Claude un mapa de cómo la IA podría transformar 3 áreas de tu negocio.",tip:null},
+  {id:18,w:4,p:2,title:"Smith School — Módulo 2: IA en Marketing y Operaciones",res:"Certificate AI & Career — U. de Maryland",url:"https://www.rhsmith.umd.edu/programs/executive-education/learning-opportunities-individuals/free-online-certificate-artificial-intelligence-and-career-empowerment",acts:["Completa el Módulo 2: AI en marketing, supply chain y operaciones","Identifica qué partes de tu proceso operativo pueden automatizarse","Practica con Claude: redacta un plan de marketing usando IA"],practice:"Crea con Claude un plan de marketing de 30 días para un producto real o ficticio.",tip:"No copies el output de Claude. Úsalo como borrador y mejóralo con tu conocimiento."},
+  {id:19,w:4,p:2,title:"Smith School — Módulo 3: IA en Finanzas",res:"Certificate AI & Career — U. de Maryland",url:"https://www.rhsmith.umd.edu/programs/executive-education/learning-opportunities-individuals/free-online-certificate-artificial-intelligence-and-career-empowerment",acts:["Completa el Módulo 3: AI en finanzas, contabilidad y cadena de suministro","Entiende qué tareas puede hacer IA y cuáles todavía requieren un humano","Practica con Claude: analiza un estado de resultados ficticio"],practice:"Crea un P&L ficticio en texto y pídele a Claude que lo analice como CFO.",tip:null},
+  {id:20,w:4,p:2,title:"Claude como asistente administrativo — Práctica intensiva",res:"Claude.ai",url:"https://claude.ai",acts:["Practica: organigrama, definición de roles, políticas internas","Pide a Claude que diseñe un proceso de onboarding para nuevos empleados","Practica: actas de reunión, reportes de gestión, KPIs en texto"],practice:"Diseña con Claude el proceso operativo de un área de tu negocio de inicio a fin.",tip:null},
+  // SEMANA 5
+  {id:21,w:5,p:2,title:"AI for Everyone (Andrew Ng) — Semana 1",res:"AI for Everyone — Andrew Ng (Coursera, auditar gratis)",url:"https://www.coursera.org/learn/ai-for-everyone",acts:["Regístrate seleccionando 'Auditar el curso' (gratis, sin certificado)","Completa la Semana 1: qué puede y no puede hacer la IA","Enfócate en casos de uso financiero y de toma de decisiones"],practice:"Identifica 3 tareas financieras de tu negocio que la IA podría mejorar.",tip:"Auditar en Coursera es 100% gratuito. No necesitas tarjeta. Solo evita el certificado de pago."},
+  {id:22,w:5,p:2,title:"AI for Everyone — Semana 2: IA en la empresa",res:"AI for Everyone — Andrew Ng (Coursera)",url:"https://www.coursera.org/learn/ai-for-everyone",acts:["Completa la Semana 2: proyectos de IA, flujos de trabajo, estrategia","Aprende el marco de evaluación de proyectos de IA de Andrew Ng","Aplica el marco para evaluar si un proceso vale la pena automatizar"],practice:"Usa el marco de Andrew Ng con Claude para evaluar 2 oportunidades de IA en tu negocio.",tip:null},
+  {id:23,w:5,p:2,title:"Claude como CFO — Análisis de estados financieros",res:"Claude.ai",url:"https://claude.ai",acts:["Crea un P&L y Balance General ficticio (o usa uno real)","Prompt: 'Actúa como CFO con 15 años de experiencia. Analiza...'","Pide: tendencias, alertas, ratios clave, recomendaciones","Itera: pídele que profundice en el área de mayor riesgo"],practice:"Genera un reporte ejecutivo financiero completo con Claude a partir de datos básicos.",tip:"Claude no reemplaza a un contador certificado. Úsalo para análisis y borradores."},
+  {id:24,w:5,p:2,title:"Claude para presupuestos y análisis de escenarios",res:"Claude.ai",url:"https://claude.ai",acts:["Practica: pídele a Claude crear un presupuesto anual para un negocio tipo","Aprende análisis de escenarios: ventas -20%, costos +15%","Crea un modelo de flujo de caja mensual simple con Claude"],practice:"Diseña 3 escenarios (optimista, realista, pesimista) para un negocio con Claude.",tip:null},
+  {id:25,w:5,p:2,title:"Proyecto financiero — Plan financiero completo",res:"Claude.ai",url:"https://claude.ai",acts:["Elige un negocio (real o ficticio)","Con Claude: presupuesto anual, proyección de ventas, punto de equilibrio","Agrega: flujo de caja 6 meses, análisis de riesgos financieros","Usa roles específicos en cada sección (CFO, analista, auditor)"],practice:"Revisa el plan con Claude: pídele que encuentre inconsistencias o supuestos poco realistas.",tip:null},
+  // SEMANA 6
+  {id:26,w:6,p:2,title:"Smith School — Módulos 4-5: Responsible AI",res:"Certificate AI & Career — U. de Maryland",url:"https://www.rhsmith.umd.edu/programs/executive-education/learning-opportunities-individuals/free-online-certificate-artificial-intelligence-and-career-empowerment",acts:["Completa los módulos restantes del programa de Maryland","Pon especial atención en 'Responsible AI'","Revisa cómo posicionarte profesionalmente con IA"],practice:"Escribe con Claude tu propuesta de valor personal como profesional que usa IA.",tip:"IA responsable: verificar outputs, no compartir datos sensibles, citar fuentes."},
+  {id:27,w:6,p:2,title:"Claude para estrategia — FODA, OKRs y plan 90 días",res:"Claude.ai",url:"https://claude.ai",acts:["Practica análisis FODA completo con Claude para un negocio real","Pide a Claude transformar el FODA en OKRs (Objetivos y Resultados Clave)","Diseña un plan de acción a 90 días basado en los OKRs"],practice:"Crea el plan estratégico de 90 días de tu negocio usando Claude como facilitador.",tip:null},
+  {id:28,w:6,p:2,title:"Claude para RH — Políticas, evaluaciones y onboarding",res:"Claude.ai",url:"https://claude.ai",acts:["Crea: política de vacaciones, código de conducta, evaluación de desempeño","Diseña un proceso de onboarding de 30 días para nuevo empleado","Crea una guía de funciones para 3 puestos clave de tu negocio"],practice:"Crea el manual del empleado básico de tu negocio (5-7 secciones) con Claude.",tip:null},
+  {id:29,w:6,p:2,title:"Proyecto integrador Fase 2 — Plan de negocio completo",res:"Claude.ai",url:"https://claude.ai",acts:["Plan de negocio: resumen ejecutivo, análisis de mercado, plan operativo","Agrega: plan financiero, plan de marketing, equipo y estructura","Usa roles distintos para cada sección","El plan debe ser coherente entre todas las secciones"],practice:"Revisa el plan con Claude: pídele que actúe como inversor escéptico y lo cuestione.",tip:null},
+  {id:30,w:6,p:2,title:"Revisión y cierre de Fase 2",res:"Banco de Prompts + documentos creados",url:"https://claude.ai",acts:["Revisa todos los documentos creados en semanas 4-6","Actualiza Banco de Prompts con mejores prompts financieros y administrativos","Evalúa tu progreso: ¿qué áreas sigues con dudas?"],practice:"Escribe con Claude una propuesta de valor de cómo tus habilidades de IA benefician a un negocio.",tip:null},
+  // SEMANA 7
+  {id:31,w:7,p:3,title:"Setup del stack — Registro en todas las herramientas",res:"Lumen5 · Canva · CapCut · HeyGen",url:"https://lumen5.com",acts:["Crea cuentas gratuitas en: Lumen5, Canva, CapCut (web), HeyGen","Explora la interfaz de cada una sin crear nada todavía (15 min c/u)","Identifica qué tipo de video hace mejor cada herramienta","Usa Claude para que te explique diferencias y cuándo usar cada una"],practice:"Escribe un resumen de para qué usarás cada herramienta en tu estrategia de contenido.",tip:"No necesitas instalar nada. Todas funcionan en el navegador. CapCut también tiene app móvil."},
+  {id:32,w:7,p:3,title:"Claude como estratega de contenido — Guiones y hooks",res:"Claude.ai",url:"https://claude.ai",acts:["Aprende a crear estrategias de contenido en redes sociales con Claude","Practica: hooks de apertura, guiones de 60 seg, calls-to-action","Crea un calendario de contenido de 2 semanas con 10 ideas de video","Aprende la estructura AIDA (Atención, Interés, Deseo, Acción)"],practice:"Escribe 3 guiones completos de video de 60 segundos con Claude.",tip:"El hook (primeros 3 segundos) determina si el video se ve o no. Optimízalo siempre."},
+  {id:33,w:7,p:3,title:"Lumen5 — Texto a Video para redes sociales",res:"Lumen5 (plan gratuito Forever)",url:"https://lumen5.com",acts:["Toma uno de los guiones creados ayer","Crea tu primer video en Lumen5 usando 'Script to Video'","Experimenta con plantillas, paletas y tipografías","Exporta el video (con watermark en plan gratuito — es normal)"],practice:"Crea un video de 60-90 segundos para LinkedIn o Instagram con tu guion.",tip:"El watermark en plan gratuito es aceptable para aprender. Para clientes considera el plan $29/mes."},
+  {id:34,w:7,p:3,title:"Canva — Videos para redes con Magic Media",res:"Canva (plan gratuito)",url:"https://www.canva.com",acts:["Explora plantillas de video en Canva (Stories, Reels, YouTube Shorts)","Usa Magic Media para generar clips de video desde un prompt de texto","Integra el clip en un template de Canva","Aprende a añadir texto animado, música y transiciones"],practice:"Crea un video de Instagram Reel (30 seg) para promocionar un producto.",tip:null},
+  {id:35,w:7,p:3,title:"CapCut — Edición y subtítulos automáticos",res:"CapCut (web o app móvil)",url:"https://www.capcut.com",acts:["Sube un video de Lumen5 o Canva a CapCut","Usa 'Auto Captions' para subtítulos automáticos en español","Aprende: recorte, transiciones, efectos de texto, música de fondo","Exporta y compara con el video original"],practice:"Edita el video de Lumen5 en CapCut: agrega subtítulos, música y un logo.",tip:"Los subtítulos aumentan hasta 40% el tiempo de visualización. Siempre inclúyelos."},
+  // SEMANA 8
+  {id:36,w:8,p:3,title:"HeyGen — Videos con avatar IA y doblaje",res:"HeyGen (plan gratuito limitado)",url:"https://www.heygen.com",acts:["Usa el plan gratuito de HeyGen para crear un video con avatar IA","Escribe el guion en Claude, luego pégalo en HeyGen","Explora la función de doblaje automático (+175 idiomas)","Compara calidad: avatar IA vs. video de Lumen5"],practice:"Crea un video de presentación de empresa de 60 segundos con avatar IA.",tip:"HeyGen en plan gratuito tiene créditos limitados. Úsalos estratégicamente."},
+  {id:37,w:8,p:3,title:"Flujo completo — Claude → Lumen5 → CapCut",res:"Claude.ai + Lumen5 + CapCut",url:"https://claude.ai",acts:["Ejecuta el flujo completo 2 veces seguidas para dominarlo","Flujo: Claude (guion) → Lumen5 (video) → CapCut (edición + subtítulos)","Cronometra cuánto tiempo tarda cada etapa","Optimiza: ¿dónde puedes ser más rápido sin perder calidad?"],practice:"Produce 2 videos distintos hoy. Objetivo: menos de 45 min cada uno.",tip:null},
+  {id:38,w:8,p:3,title:"Campaña de 3 videos para 3 plataformas",res:"Claude.ai + Stack completo",url:"https://claude.ai",acts:["Elige un negocio y producto/servicio a promocionar","Crea con Claude: estrategia para Instagram, LinkedIn y YouTube","Produce 1 video adaptado a cada plataforma","Instagram: vertical 30-60s · LinkedIn: 60-90s · YouTube: 2-3 min"],practice:"Revisa los 3 videos. Pide a Claude que evalúe si el mensaje es consistente.",tip:"Adaptar el formato a cada plataforma es más importante que la calidad de producción."},
+  {id:39,w:8,p:3,title:"Proyecto Final — Campaña de marketing completa",res:"Todo el stack de herramientas",url:"https://claude.ai",acts:["Campaña completa: estrategia, calendario 30 días, 3 videos para distintas plataformas","Incluye: guiones documentados, captions para cada video","Todo producido con herramientas gratuitas de IA","Revisa coherencia de mensajes entre todos los videos"],practice:"Revisa el proyecto completo: ¿qué cambiarías con más tiempo o presupuesto?",tip:null},
+  {id:40,w:8,p:3,title:"Cierre del Plan — Portafolio y próximos pasos",res:"Reflexión personal + Claude.ai",url:"https://claude.ai",acts:["Recopila todos tus entregables en una carpeta organizada (tu portafolio de IA)","Con Claude: redacta tu propuesta de valor profesional con estas habilidades","Define tus próximos 3 objetivos de aprendizaje en IA","Actualiza LinkedIn con certificados obtenidos y proyectos realizados"],practice:"Escribe una carta a ti mismo describiendo quién eres ahora vs. hace 2 meses.",tip:"El portafolio (documentos, videos, prompts) vale más que cualquier certificado. Muéstralo."}
+];
+
+// ================================================================
+// STORAGE
+// ================================================================
+function sget(k){
+  try{const v=localStorage.getItem('iaplan_'+k);return v?JSON.parse(v):null;}catch(e){return null;}
+}
+function sset(k,v){
+  try{localStorage.setItem('iaplan_'+k,JSON.stringify(v));}catch(e){}
+}
+
+// ================================================================
+// STATE
+// ================================================================
+let checked={};  // {dayId_actIdx: true}
+let prompts=[];  // [{id,name,body,tag,date}]
+let selectedDay=null;
+let activeTab='dashboard';
+
+function isDayDone(d){return d.acts.every((_,i)=>checked[`${d.id}_${i}`]);}
+function dayProgress(d){return d.acts.filter((_,i)=>checked[`${d.id}_${i}`]).length;}
+function phaseProgress(ph){
+  const pd=DAYS.filter(d=>d.p===ph.id);
+  return {done:pd.filter(isDayDone).length,total:pd.length};
+}
+function totalDone(){return DAYS.filter(isDayDone).length;}
+function totalActs(){return Object.values(checked).filter(Boolean).length;}
+function nextDay(){return DAYS.find(d=>!isDayDone(d))||DAYS[DAYS.length-1];}
+
+// ================================================================
+// INIT
+// ================================================================
+function init(){
+  const sc=sget('checked');
+  const sp=sget('prompts');
+  if(sc)checked=sc;
+  if(sp)prompts=sp;
+  renderAll();
+}
+
+function renderAll(){
+  updateHeader();
+  if(activeTab==='dashboard')renderDashboard();
+  else if(activeTab==='plan')renderPlan();
+  else if(activeTab==='prompts')renderPrompts();
+}
+
+// ================================================================
+// HEADER
+// ================================================================
+function updateHeader(){
+  const pct=Math.round(totalDone()/40*100);
+  document.getElementById('hpfill').style.width=pct+'%';
+  document.getElementById('hpct').textContent=`${totalDone()} / 40 días`;
+}
+
+// ================================================================
+// TABS
+// ================================================================
+function switchTab(t){
+  activeTab=t;
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active',['dashboard','plan','prompts'][i]===t);
+  });
+  document.querySelectorAll('.panel').forEach(el=>{
+    el.classList.toggle('active',el.id===`panel-${t}`);
+  });
+  if(t==='dashboard')renderDashboard();
+  else if(t==='plan'){renderPlan();if(!selectedDay){selectedDay=nextDay().id;renderPlan();}}
+  else renderPrompts();
+}
+
+// ================================================================
+// DASHBOARD
+// ================================================================
+function renderDashboard(){
+  renderNextDayCard();
+  renderPhaseCards();
+  renderStats();
+}
+
+function renderNextDayCard(){
+  const nd=nextDay();
+  const ph=PHASES[nd.p-1];
+  const wk=WEEKS[nd.w-1];
+  const done=isDayDone(nd);
+  const el=document.getElementById('next-day-card');
+  if(done&&nd.id===40){
+    el.innerHTML=`<div class="next-card" style="--phase-color:${ph.color}">
+      <div class="next-tag">🎉 ¡Plan completado!</div>
+      <div class="next-title">Has terminado los 40 días. Revisa tu portafolio y comparte tu progreso.</div>
+      <button class="btn btn-ghost btn-sm" onclick="switchTab('plan')">Ver plan completo</button>
+    </div>`;
+    return;
+  }
+  el.innerHTML=`<div class="next-card" style="--phase-color:${ph.color}">
+    <div class="next-tag">${done?'✅ Completado — siguiente disponible':'📍 Continúa aquí'}</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${ph.label} · Semana ${nd.w} · ${wk.title}</div>
+    <div class="next-title">Día ${nd.id}: ${nd.title}</div>
+    <div class="next-row">
+      <button class="btn btn-v" onclick="goToDay(${nd.id})">Ir al Día ${nd.id} →</button>
+      <span style="font-size:12px;color:var(--muted)">${dayProgress(nd)}/${nd.acts.length} actividades completadas</span>
+    </div>
+  </div>`;
+}
+
+function renderPhaseCards(){
+  const el=document.getElementById('phase-cards');
+  el.innerHTML=PHASES.map(ph=>{
+    const {done,total}=phaseProgress(ph);
+    const pct=Math.round(done/total*100);
+    return `<div class="phase-card">
+      <div class="phase-label" style="color:${ph.color}">${ph.label} · Sem. ${ph.weeks}</div>
+      <div class="phase-name">${ph.name}</div>
+      <div class="prog-track"><div class="prog-fill" style="background:${ph.color};width:${pct}%"></div></div>
+      <div class="prog-txt">${done}/${total} días · ${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function renderStats(){
+  const el=document.getElementById('stat-cards');
+  el.innerHTML=`
+    <div class="stat-card"><div class="stat-num" style="color:var(--v)">${totalDone()}</div><div class="stat-lbl">Días completados</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--e)">${totalActs()}</div><div class="stat-lbl">Actividades hechas</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--a)">${prompts.length}</div><div class="stat-lbl">Prompts guardados</div></div>
+  `;
+}
+
+// ================================================================
+// PLAN
+// ================================================================
+function renderPlan(){
+  renderWeekNav();
+  if(selectedDay)renderDayDetail(DAYS.find(d=>d.id===selectedDay));
+}
+
+function renderWeekNav(){
+  const el=document.getElementById('week-nav');
+  let html='';
+  PHASES.forEach(ph=>{
+    const pw=WEEKS.filter(w=>w.phase===ph.id);
+    html+=`<div class="phase-section">
+      <div class="phase-nav-header" style="color:${ph.color};background:${ph.faint}">
+        <span>${ph.label}</span>
+      </div>`;
+    pw.forEach(wk=>{
+      const wd=DAYS.filter(d=>d.w===wk.id);
+      html+=`<div class="week-group"><div class="week-nav-label">Sem. ${wk.id} — ${wk.title}</div>`;
+      wd.forEach(d=>{
+        const done=isDayDone(d);
+        const active=selectedDay===d.id;
+        const dcls=done?'done':active?'active':'';
+        html+=`<div class="day-item ${dcls}" onclick="selectDay(${d.id})">
+          <div class="dicon ${done?'done':active?'active':'pending'}" style="${!done&&active?`border-color:${ph.color}`:''}"></div>
+          <span>Día ${d.id}</span>
+        </div>`;
+      });
+      html+=`</div>`;
+    });
+    html+=`</div>`;
+  });
+  el.innerHTML=html;
+}
+
+function selectDay(id){
+  selectedDay=id;
+  renderWeekNav();
+  renderDayDetail(DAYS.find(d=>d.id===id));
+}
+
+function renderDayDetail(d){
+  if(!d)return;
+  const ph=PHASES[d.p-1];
+  const wk=WEEKS[d.w-1];
+  const allDone=isDayDone(d);
+  const dp=dayProgress(d);
+  
+  let html=`<div class="fade-in">
+    <div class="day-badge" style="background:${ph.faint};color:${ph.color}">${ph.label} · Semana ${d.w}: ${wk.title}</div>
+    <div class="day-number" style="color:${ph.color}">Día ${d.id}</div>
+    <div class="day-title-main">${d.title}</div>
+    <a class="res-link" href="${d.url}" target="_blank">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6h8M6 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ${d.res}
+    </a>
+    <div class="sec-lbl">Actividades del día (${dp}/${d.acts.length})</div>
+    <div class="card" style="padding:4px 12px">`;
+  
+  d.acts.forEach((act,i)=>{
+    const on=checked[`${d.id}_${i}`];
+    html+=`<div class="act-item ${on?'done':''}" onclick="toggleAct(${d.id},${i})">
+      <div class="chk ${on?'on':''}">
+        <svg class="chk-svg" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <span class="act-txt">${act}</span>
+    </div>`;
+  });
+  
+  html+=`</div>
+    <div class="practice-box">
+      <div class="sec-lbl" style="color:var(--v)">⚡ Práctica del día</div>
+      <div style="font-size:13px;line-height:1.5">${d.practice}</div>
+    </div>`;
+  
+  if(d.tip){
+    html+=`<div class="tip-box">💡 <strong>Tip:</strong> ${d.tip}</div>`;
+  }
+  
+  if(allDone){
+    html+=`<div class="done-banner">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" fill="#10B981"/><path d="M5.5 9l2.5 2.5L12.5 7" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>¡Día ${d.id} completado! ${d.id<40?`<span style="cursor:pointer;text-decoration:underline;margin-left:4px" onclick="selectDay(${d.id+1})">Ir al Día ${d.id+1} →</span>`:''}</span>
+    </div>`;
+  }
+  
+  html+=`<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn btn-ghost btn-sm" onclick="savePromptFromDay(${d.id})">💡 Guardar prompt de este día</button>
+    ${!allDone?`<button class="btn btn-sm" style="background:var(--e);color:white" onclick="completeAllActs(${d.id})">Marcar todo ✓</button>`:''}
+  </div></div>`;
+  
+  document.getElementById('day-detail').innerHTML=html;
+}
+
+function goToDay(id){
+  selectedDay=id;
+  switchTab('plan');
+}
+
+// ================================================================
+// ACTIVITIES
+// ================================================================
+function toggleAct(dayId,actIdx){
+  const k=`${dayId}_${actIdx}`;
+  checked[k]=!checked[k];
+  sset('checked',checked);
+  updateHeader();
+  if(activeTab==='plan'){
+    renderWeekNav();
+    renderDayDetail(DAYS.find(d=>d.id===dayId));
+  }
+  if(activeTab==='dashboard')renderDashboard();
+}
+
+function completeAllActs(dayId){
+  const d=DAYS.find(x=>x.id===dayId);
+  d.acts.forEach((_,i)=>checked[`${dayId}_${i}`]=true);
+  sset('checked',checked);
+  updateHeader();
+  renderWeekNav();
+  renderDayDetail(d);
+  if(activeTab==='dashboard')renderDashboard();
+}
+
+// ================================================================
+// PROMPTS
+// ================================================================
+function renderPrompts(){
+  const el=document.getElementById('prompts-list');
+  if(!prompts.length){
+    el.innerHTML='<div class="empty-state">Aún no tienes prompts guardados.<br>¡Guarda el primero!</div>';
+    return;
+  }
+  const tagColors={
+    general:'#64748B',finanzas:'#10B981',marketing:'#F59E0B',
+    admin:'#8B5CF6',video:'#EF4444',comunicacion:'#3B82F6',
+    analisis:'#06B6D4',estrategia:'#EC4899'
+  };
+  el.innerHTML=prompts.map((p,i)=>`
+    <div class="prompt-card">
+      <div class="prompt-hdr">
+        <div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:4px">${escHtml(p.name||'Sin nombre')}</div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="tag-pill" style="background:${tagColors[p.tag]||'#64748B'}22;color:${tagColors[p.tag]||'#64748B'}">${p.tag}</span>
+            <span style="font-size:11px;color:var(--muted)">${p.date}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-sm" onclick="copyPrompt(${i})">Copiar</button>
+          <button class="btn-del" onclick="deletePrompt(${i})" title="Eliminar">×</button>
+        </div>
+      </div>
+      <div class="prompt-body">${escHtml(p.body)}</div>
+    </div>
+  `).join('');
+}
+
+function savePrompt(){
+  const name=document.getElementById('prompt-name').value.trim();
+  const body=document.getElementById('prompt-body').value.trim();
+  const tag=document.getElementById('prompt-tag').value;
+  if(!body){alert('Escribe un prompt antes de guardar.');return;}
+  const now=new Date();
+  prompts.unshift({
+    id:Date.now(),
+    name:name||'Sin nombre',
+    body,tag,
+    date:`${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`
+  });
+  sset('prompts',prompts);
+  document.getElementById('prompt-name').value='';
+  document.getElementById('prompt-body').value='';
+  renderPrompts();
+  updateHeader();
+  if(activeTab==='dashboard')renderStats();
+}
+
+function deletePrompt(i){
+  if(!confirm('¿Eliminar este prompt?'))return;
+  prompts.splice(i,1);
+  sset('prompts',prompts);
+  renderPrompts();
+  updateHeader();
+  if(activeTab==='dashboard')renderStats();
+}
+
+function copyPrompt(i){
+  navigator.clipboard.writeText(prompts[i].body).then(()=>{
+    alert('Prompt copiado al portapapeles.');
+  }).catch(()=>{
+    const ta=document.createElement('textarea');
+    ta.value=prompts[i].body;
+    document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('Prompt copiado.');
+  });
+}
+
+function savePromptFromDay(dayId){
+  switchTab('prompts');
+  const d=DAYS.find(x=>x.id===dayId);
+  document.getElementById('prompt-name').value=`Día ${dayId}: ${d.title}`;
+  document.getElementById('prompt-body').focus();
+  document.getElementById('prompt-body').placeholder=`Escribe aquí el prompt que usaste para el día ${dayId}...`;
+}
+
+// ================================================================
+// UTILS
+// ================================================================
+function escHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// keyboard shortcut: Enter on prompt textarea → Ctrl+Enter to save
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('save-prompt-btn').addEventListener('click',savePrompt);
+});
+
+// ================================================================
+// START
+// ================================================================
+init();
+</script>
+</body>
+</html>
